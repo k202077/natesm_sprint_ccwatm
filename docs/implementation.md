@@ -47,10 +47,16 @@ ICON (127 MPI ranks)                                   C-CWatM (1 MPI rank)
 ```
 
 **Exchange timing.** ICON puts its fields every time step (2 min); YAC averages them over the
-day. Both sides use *compute-then-exchange* (lag 1): at the end of day *d* ICON sends the means of
-day *d*, C-CWatM computes day *d* and sends the irrigation water it consumed on that day, which
-ICON receives at the same moment and applies during day *d+1*. This ordering cannot deadlock (each
-side puts before it gets) and matches C-CWatM's daily cycle.
+day. ICON computes day *d*, puts the means of day *d* at its end and then gets the irrigation.
+C-CWatM *receives, computes and sends*: its step for day *d* receives ICON's means of day *d*,
+computes the day and sends the irrigation water it consumed on that day, which ICON receives at
+the end of day *d* and applies during day *d+1*. C-CWatM thus uses the forcing of the day it
+computes; only the irrigation acts on ICON with a lag of one day. In the YAC configuration both
+sides have `src_lag`/`tgt_lag` 1 because every exchange is labelled with the *end* of the day it
+belongs to (C-CWatM's step for day *d* exchanges at *d*+1 00:00). The two models alternate rather
+than run concurrently; C-CWatM's day is cheap compared with ICON's, so ICON hardly waits. The
+ordering cannot deadlock: ICON puts the forcing before it waits for the irrigation, so C-CWatM's
+get completes, and C-CWatM puts the irrigation before it waits for the next day's forcing.
 
 **Interpolation** (`experiments/coupling_*.yaml`): first-order conservative remapping with
 `fracarea` normalisation for the forcing (mean over the land part of the ICON cells, nearest

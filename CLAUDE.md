@@ -45,7 +45,7 @@ Commit work in logical steps (user requirement) in both this repo and c-cwatm (b
 
 - Layer `cwatm/coupling/`, modelled on YAC's *Coupling Interface Design* / `examples/coupling_layer` (latest YAC with docs: `/home/k/k202077/YAC`): `coupler_base` (abstract), `coupler` (run-time registry), `coupler_yac` (only `yac` import; written for ICON's bundled YAC **3.20** Python API — no `Action.update_only`, `yac.abort`), `coupler_oasis` (untested, no pyoasis on Levante), `grid.RegularGrid` (compressed vector <-> coupling order: rows south->north, lon fastest), `partner_land` (field names `ccwatm_recv_*`, `ccwatm_send_IrrConsumpt`), `coupling.Coupling` (context manager; aborts the whole MPI job on errors).
 - Model side only in `management_modules/model_coupling.py`; settings `[COUPLING] coupl_flag = no_coupl|yac_coupl|oasis_coupl`, `coupling_config`, `coupl_irri = no_irri|send_irri|send_irri_frac`; `OWE_meth = T` -> air temperature received, evaporation via Hamon (`readmeteo.ewref_from_temperature`).
-- Exchange convention: compute-then-exchange, lag 1 on both sides; exchanges are labelled with the **end** of the model day.
+- Exchange convention: ICON computes then exchanges; C-CWatM receives day d, computes day d, sends irrigation of day d (applied by ICON on d+1). YAC lag 1 on both sides because exchanges are labelled with the **end** of the model day.
 - `run_yac_forcing.py`: offline forcing component (direct yac use, test tool). `pyoasis_cpl.py` is gone.
 
 ## ICON side (no ICON source changes)

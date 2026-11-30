@@ -2,7 +2,8 @@
 # run_yac_forcing.py (c-cwatm repository), which sends the forcing files C-CWatM reads itself
 # with coupl_flag = no_coupl. Both grids are the same regular 5' grid, so the conservative
 # interpolation is the identity and the results must match the no_coupl run.
-# Exchange pattern as in the ICON setup: daily, compute-then-exchange (lag 1) on both sides.
+# Exchange pattern as in the ICON setup: daily; C-CWatM receives the forcing of day d, computes
+# day d and sends its irrigation; lag 1 on both sides (exchanges labelled with the end of the day).
 
 definitions:
   forcing: &forcing
