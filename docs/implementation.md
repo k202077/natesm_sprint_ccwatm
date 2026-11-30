@@ -119,6 +119,54 @@ together if that path is replaced by the OASIS implementation of the new layer.
 Fixed on the way: the grid sent to OASIS was shifted by half a cell (`grid_tools`
 treated the upper-left corner as a cell centre); the new `RegularGrid` uses corners correctly.
 
+### One land partner for ICON and Remo
+
+`partner_land.py` serves every land surface model that forces C-CWatM (ICON-Land via YAC, Remo
+via OASIS3-MCT, the offline forcing components) and does not name it. This is deliberate and
+follows YAC's coupling interface design: a component declares what it needs and provides, the
+coupling configuration (YAC YAML file, OASIS `namcouple`) connects it to whoever provides it.
+The field names (`ccwatm_recv_*`, `ccwatm_send_IrrConsumpt`) and the grid name (`ccwatm_grid`)
+are those of Remo's existing `namcouple` (`reference/oasis_remo/`).
+
+Neither a separate module per model nor a `partner = icon | remo` switch was introduced: the
+exchanged fields are the same, and every difference between the two models is either a
+setting or a property of the partner model and its coupling configuration:
+
+| difference | where it is handled |
+|---|---|
+| units of the received fields | `[METEO]` conversion factors (`runoff_conversion`, ...) |
+| open-water evaporation (Remo `EVAPW`) or air temperature (ICON, Hamon) | `OWE_meth = OWE \| T` |
+| irrigation as grid-cell mean or per irrigated area | `coupl_irri = send_irri \| send_irri_frac` |
+| which model provides a field, regridding | YAC YAML file / OASIS `namcouple` |
+| day alignment | YAC: `lag` in the YAML file; OASIS: `LAG=` in the `namcouple` or the partner's time labels |
+
+Branching on the partner inside C-CWatM would make it depend on the internals of the other
+model (e.g. how Remo labels its days) and require changes in C-CWatM for every new partner. A
+separate partner module is only warranted if a model exchanges *different* data (e.g.
+irrigation per JSBACH crop tile); the layer already supports several partners
+(`CouplingConfig`/`Partners`).
+
+Known differences in the Remo path (from the Remo sources in `reference/oasis_remo/`, not run):
+
+* Remo sends no air temperature (no `ccwatm_recv_Temp` in its `namcouple`), so it needs
+  `OWE_meth = OWE`.
+* Day alignment: with ICON (YAC lag 1) C-CWatM's day d receives ICON's day d. Remo labels its
+  daily accumulations with the end of the day (`Coupler_dynamic.f90` shifts `seconds_passed`
+  by one time step), while C-CWatM gets at the start of the day; so C-CWatM's day d apparently
+  receives Remo's day d−1, and day 1 only Remo's first time step. This was already so with the
+  former interface. If unwanted, it is to be fixed on the Remo side or with `LAG=` in the
+  `namcouple`, not in C-CWatM.
+* The date check in `LandSurface.receive()` cannot detect such an offset with OASIS:
+  `coupler_oasis.field_datetime()` derives the date from its own exchange counter, because
+  OASIS does not report the time of an exchange.
+* The unit Remo expects for the irrigation (written directly into `irrwr`) is not confirmed;
+  C-CWatM sends m day⁻¹.
+* `coupler_oasis` runs C-CWatM on one process, as the former interface did.
+
+Per-model settings (ICON: `OWE_meth = T`, JSBACH unit factors, `experiments/settings_indus.ini`;
+Remo: `OWE_meth = OWE`, Remo unit factors, `reference/oasis_remo/namcouple`) are therefore
+configuration, not code.
+
 ## 3. ICON side: Python ComIn plugin
 
 `comin_plugin/ccwatm_comin_plugin.py` (c-cwatm repository), loaded by ComIn's `python_adapter`
@@ -251,6 +299,9 @@ Caveats of this first analysis:
   scripts (`run_oasis_forcing_REMO.py` with `management_modules/coupling.py`,
   `run_oasis_dummy.py`, see section 2) are untested as well, and `run_oasis_dummy.py` does not
   run; they should be reconciled with `coupler_oasis` or removed.
+* Remo coupling through the new layer: the one-day offset (C-CWatM's day d receives Remo's day
+  d−1, see section 2) and the unit of the irrigation Remo expects need to be confirmed with the
+  Remo/C-CWatM developers; an example settings block for Remo should be added once tested.
 * Irrigation is applied as rain on the whole land part of an ICON cell; with JSBACH tiles an
   application to the irrigated (crop) fraction only would be more realistic and needs JSBACH
   support.
