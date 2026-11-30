@@ -24,6 +24,8 @@ export GDAL_ROOT=/sw/spack-levante/gdal-3.4.0-ivy5wt
 GCC_LIBDIR="$(dirname "$(gcc -print-file-name=libstdc++.so.6)")"
 export LD_LIBRARY_PATH="${GCC_LIBDIR}:${GDAL_ROOT}/lib:${NETCDF_ROOT}/lib:${HDF5_ROOT}/lib${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}"
 export PATH="${GDAL_ROOT}/bin:${NETCDF_ROOT}/bin:${PATH}"
+# ICON writes lz4-compressed netCDF on Levante; the filter plugins are needed to read it
+export HDF5_PLUGIN_PATH=/sw/spack-levante/netcdf-c-main-bdxvs5/plugins
 unset GCC_LIBDIR
 
 if [ -f "${VENV}/bin/activate" ]; then

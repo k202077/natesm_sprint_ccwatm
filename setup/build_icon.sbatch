@@ -46,3 +46,5 @@ echo "CONFIGURE_OK $(date)"
 make -j 64 > make.out 2>&1
 echo "MAKE_OK $(date)"
 ls -l bin/icon
+# YAC Python bindings for use inside ICON (ComIn plugin), sharing ICON's YAC
+"${SPRINT_ROOT}/setup/build_yac_python_host.sh"
