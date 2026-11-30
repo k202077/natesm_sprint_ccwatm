@@ -1,0 +1,66 @@
+# YAC configuration: ICON-Land (ComIn plugin component "icon_land" on ICON's grid) <-> C-CWatM.
+# TWO-WAY: ICON -> C-CWatM forcing, C-CWatM -> ICON irrigation.
+# Daily exchange, compute-then-exchange on both sides (lag 1): at the end of day d ICON sends the
+# mean forcing of day d, C-CWatM computes day d and (two-way only) sends back the irrigation it
+# consumed, which ICON applies during day d+1. ICON puts every time step, YAC averages.
+# The run period is not set here: ICON and C-CWatM define it (def_datetime) and YAC requires
+# all definitions to agree, so a date here would fix the run length.
+
+definitions:
+  icon: &icon
+    component: icon_land
+    grid: icon_atmos_grid
+  ccwatm: &ccwatm
+    component: ccwatm
+    grid: ccwatm_grid
+  daily: &daily
+    coupling_period: 86400
+    src_lag: 1
+    tgt_lag: 1
+  # fluxes per land area and relative soil moisture: mean over the land part of the ICON cells
+  conservative_mean: &conservative_mean
+    - conservative:
+        order: 1
+        enforced_conservation: false
+        partial_coverage: true
+        normalisation: fracarea
+    - nnn:
+        n: 1
+    - fixed:
+        user_value: 0.0
+  # irrigation as grid-cell mean: conserve the water amount
+  conservative_amount: &conservative_amount
+    - conservative:
+        order: 1
+        enforced_conservation: false
+        partial_coverage: true
+        normalisation: destarea
+    - fixed:
+        user_value: 0.0
+
+timestep_unit: second
+calendar: proleptic-gregorian
+
+coupling:
+  - source: *icon
+    target: *ccwatm
+    <<: *daily
+    time_reduction: average
+    interpolation: *conservative_mean
+    field:
+      - src: surface_runoff
+        tgt: ccwatm_recv_runoff
+      - src: groundwater_recharge
+        tgt: ccwatm_recv_gwRecharge
+      - src: open_water_evaporation
+        tgt: ccwatm_recv_EWRef
+      - src: rootzone_soil_moisture
+        tgt: ccwatm_recv_rootzoneSM
+  - source: *ccwatm
+    target: *icon
+    <<: *daily
+    time_reduction: none
+    interpolation: *conservative_amount
+    field:
+      src: ccwatm_send_IrrConsumpt
+      tgt: irrigation
