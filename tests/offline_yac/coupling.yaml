@@ -1,0 +1,66 @@
+# YAC configuration of test 2: C-CWatM coupled via YAC to the offline forcing component
+# run_yac_forcing.py (c-cwatm repository), which sends the forcing files C-CWatM reads itself
+# with coupl_flag = no_coupl. Both grids are the same regular 5' grid, so the conservative
+# interpolation is the identity and the results must match the no_coupl run.
+# Exchange pattern as in the ICON setup: daily, compute-then-exchange (lag 1) on both sides.
+
+definitions:
+  forcing: &forcing
+    component: land_forcing
+    grid: land_forcing_grid
+  ccwatm: &ccwatm
+    component: ccwatm
+    grid: ccwatm_grid
+  daily: &daily
+    coupling_period: 86400
+    src_lag: 1
+    tgt_lag: 1
+    time_reduction: none
+  # intensive quantities (fluxes per area, relative soil moisture):
+  # area-weighted mean over the valid source area
+  conservative_mean: &conservative_mean
+    - conservative:
+        order: 1
+        enforced_conservation: false
+        partial_coverage: true
+        normalisation: fracarea
+    - nnn:
+        n: 1
+    - fixed:
+        user_value: 0.0
+  # irrigation given as grid-cell mean of the source cell: conserve the water amount
+  conservative_amount: &conservative_amount
+    - conservative:
+        order: 1
+        enforced_conservation: false
+        partial_coverage: true
+        normalisation: destarea
+    - fixed:
+        user_value: 0.0
+
+start_date: 2000-07-01T00:00:00
+end_date: 2000-07-06T00:00:00
+timestep_unit: second
+calendar: proleptic-gregorian
+
+coupling:
+  - source: *forcing
+    target: *ccwatm
+    <<: *daily
+    interpolation: *conservative_mean
+    field:
+      - src: surface_runoff
+        tgt: ccwatm_recv_runoff
+      - src: groundwater_recharge
+        tgt: ccwatm_recv_gwRecharge
+      - src: open_water_evaporation
+        tgt: ccwatm_recv_EWRef
+      - src: rootzone_soil_moisture
+        tgt: ccwatm_recv_rootzoneSM
+  - source: *ccwatm
+    target: *forcing
+    <<: *daily
+    interpolation: *conservative_amount
+    field:
+      src: ccwatm_send_IrrConsumpt
+      tgt: irrigation
