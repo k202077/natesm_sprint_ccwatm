@@ -4,7 +4,7 @@
 # ICON's config/dkrz/levante.gcc (same OpenMPI: /sw/spack-levante/openmpi-4.1.2-mnmady).
 
 module purge
-module load gcc/11.2.0-gcc-11.2.0 openmpi/4.1.2-gcc-11.2.0
+module load gcc/11.2.0-gcc-11.2.0 openmpi/4.1.2-gcc-11.2.0 git
 
 # Paths (override before sourcing if needed)
 : "${SPRINT_ROOT:=/work/k20200/k202077/natesm_sprint_ccwatm}"
