@@ -24,8 +24,11 @@ HDF5_DIR="${HDF5_ROOT}" NETCDF4_DIR="${NETCDF_ROOT}" \
   pip install --no-cache-dir --no-binary=netCDF4 netCDF4
 pip install --no-cache-dir scipy pandas xarray matplotlib
 pip install --no-cache-dir --no-build-isolation "gdal[numpy]==$(gdal-config --version)"
-# ICON's experiment generator
-pip install --no-cache-dir "${ICON_ROOT}/utils/mkexp"
+# ICON's experiment generator (built from a copy: a build in place would leave files in ICON's tree)
+mkexp_src=$(mktemp -d)
+cp -r "${ICON_ROOT}/utils/mkexp/." "${mkexp_src}/"
+pip install --no-cache-dir "${mkexp_src}"
+rm -rf "${mkexp_src}"
 
 python - <<'EOF'
 import sysconfig, numpy, netCDF4, scipy, xarray, pandas, mpi4py
