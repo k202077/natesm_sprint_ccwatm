@@ -93,6 +93,24 @@ temperature is received instead of open-water evaporation.
 Also added: `run_yac_forcing.py`, an offline forcing component (reads daily forcing files, sends
 them via YAC, optionally receives the irrigation) for testing without ICON.
 
+Left over from the original OASIS setup (not used by the model or the YAC coupling):
+
+* `cwatm/management_modules/coupling.py`: helpers for the offline OASIS forcing component
+  (`MeteoForc2Var`, `parse_settings_file`, `read_modelrun_info`, `init_oasis_forcing`, OASIS
+  grid/partition definition), partly moved here from the removed `pyoasis_cpl.py`. Unrelated to
+  the `cwatm/coupling/` package despite the name; nothing under `cwatm/` imports it. It imports
+  `pyoasis` at module level, so it cannot be imported on Levante. `interp_rootzoneSM_2d` has no
+  caller.
+* `run_oasis_forcing_REMO.py`: the only user of that module (puts
+  `cwatm/management_modules/` on `sys.path` and does `from coupling import ...`); started by the
+  developers' `jobscript_ccwatm.sh`. The OASIS counterpart of `run_yac_forcing.py`.
+* `run_oasis_dummy.py`: already broken before this work: it imports functions from `pyoasis_cpl`
+  that module never had (it only contained the class `pyoasis_cpl`) and uses `MeteoForc2Var` and
+  `read_modelrun_info` without importing them.
+
+They were kept because they are the C-CWatM developers' OASIS test path; they can be removed
+together if that path is replaced by the OASIS implementation of the new layer.
+
 Fixed on the way: the grid sent to OASIS was shifted by half a cell (`grid_tools`
 treated the upper-left corner as a cell centre); the new `RegularGrid` uses corners correctly.
 
@@ -224,7 +242,10 @@ Caveats of this first analysis:
 
 ## Limitations and next steps
 
-* OASIS path of the new layer is untested (no `pyoasis` available).
+* OASIS path of the new layer is untested (no `pyoasis` available). The old offline OASIS
+  scripts (`run_oasis_forcing_REMO.py` with `management_modules/coupling.py`,
+  `run_oasis_dummy.py`, see section 2) are untested as well, and `run_oasis_dummy.py` does not
+  run; they should be reconciled with `coupler_oasis` or removed.
 * Irrigation is applied as rain on the whole land part of an ICON cell; with JSBACH tiles an
   application to the irrigated (crop) fraction only would be more realistic and needs JSBACH
   support.
