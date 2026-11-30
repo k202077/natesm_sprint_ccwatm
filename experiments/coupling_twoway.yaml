@@ -52,8 +52,10 @@ coupling:
         tgt: ccwatm_recv_runoff
       - src: groundwater_recharge
         tgt: ccwatm_recv_gwRecharge
-      - src: open_water_evaporation
-        tgt: ccwatm_recv_EWRef
+      # open-water evaporation is derived by C-CWatM from the air temperature (OWE_meth = T);
+      # JSBACH's potential evaporation (open_water_evaporation) is far too large over dry land
+      - src: air_temperature
+        tgt: ccwatm_recv_Temp
       - src: rootzone_soil_moisture
         tgt: ccwatm_recv_rootzoneSM
   - source: *ccwatm
