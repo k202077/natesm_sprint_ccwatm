@@ -85,10 +85,15 @@ as the mask is known (any later error aborts the whole coupled run instead of le
 waiting); `cwatm_dynamic.py` receives the forcing where the OASIS call used to be and sends the
 irrigation after the water-demand module; a coupled run no longer needs forcing files.
 
-New settings (`[COUPLING]`): `coupl_flag = no_coupl | yac_coupl | oasis_coupl`,
-`coupling_config` (YAML file), `coupl_irri = no_irri | send_irri | send_irri_frac` (the
-convention of the C-CWatM developers' newer OASIS version). With `OWE_meth = T` the air
-temperature is received instead of open-water evaporation.
+New settings (`[COUPLING]`): `coupl_flag = no_coupl | yac_coupl | oasis_coupl` selects only
+the coupling library, `coupling_config` (YAML file). Which partners a run is coupled to is
+switched per partner: `coupl_land = True | False` (forcing received from the land surface model
+instead of read from files; default `True` with a library), with
+`coupl_irri = no_irri | send_irri | send_irri_frac` for that partner (the convention of the
+C-CWatM developers' newer OASIS version). A future partner (e.g. coupled output) gets its own
+switch and its own optional entry in the layer's `CouplingConfig`/`Partners`, so the forcing
+can still come from files while C-CWatM is coupled to something else. With `OWE_meth = T` the
+air temperature is received instead of open-water evaporation.
 
 Also added: `run_yac_forcing.py`, an offline forcing component (reads daily forcing files, sends
 them via YAC, optionally receives the irrigation) for testing without ICON.
