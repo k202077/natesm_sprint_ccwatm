@@ -1,0 +1,112 @@
+{
+  "ctrl_vs_oneway_max_abs_diff": {
+    "tas": 0.0,
+    "ts": 0.0,
+    "hfls": 0.0,
+    "hfss": 0.0,
+    "pr": 0.0,
+    "prlr": 0.0,
+    "evspsbl": 0.0,
+    "huss": 0.0,
+    "clt": 0.0,
+    "rsds": 0.0,
+    "rlds": 0.0,
+    "sfcwind": 0.0,
+    "ps": 0.0,
+    "hydro_runoff_box": 0.0,
+    "hydro_drainage_box": 0.0,
+    "hydro_wtr_rootzone_box": 0.0,
+    "hydro_wtr_rootzone_rel_box": 0.0,
+    "hydro_evapotrans_box": 0.0,
+    "hydro_evapopot_box": 0.0,
+    "hydro_transpiration_box": 0.0,
+    "hydro_weq_snow_box": 0.0
+  },
+  "icon_catchment_cells": 33,
+  "icon_catchment_means": {
+    "irrigation fed back [mm/day]": {
+      "twoway_mean": 1.2945276914368355
+    },
+    "root-zone soil water [mm]": {
+      "oneway_mean": 160.6404477024183,
+      "oneway_last": 153.6177993530183,
+      "twoway_mean": 168.885110262276,
+      "twoway_last": 166.29879822279509
+    },
+    "evapotranspiration [mm/day]": {
+      "oneway_mean": 1.241478223834376,
+      "oneway_last": 1.0092638973750927,
+      "twoway_mean": 1.9983950992916004,
+      "twoway_last": 1.7338774032298045
+    },
+    "latent heat flux, upward [W/m2]": {
+      "oneway_mean": 38.22252006889458,
+      "oneway_last": 31.25863446440936,
+      "twoway_mean": 59.94889979635351,
+      "twoway_last": 51.476619385461184
+    },
+    "sensible heat flux, upward [W/m2]": {
+      "oneway_mean": -25.0331655520391,
+      "oneway_last": -14.128971006746504,
+      "twoway_mean": -32.03503956038872,
+      "twoway_last": -11.932849512050879
+    },
+    "2 m temperature [K]": {
+      "oneway_mean": 283.66685332014447,
+      "oneway_last": 287.32891884701485,
+      "twoway_mean": 281.57276369100174,
+      "twoway_last": 284.5117874175308
+    },
+    "surface temperature [K]": {
+      "oneway_mean": 282.92459733776263,
+      "oneway_last": 286.49243298561765,
+      "twoway_mean": 280.5128218302871,
+      "twoway_last": 283.34351560670393
+    },
+    "precipitation [mm/day]": {
+      "oneway_mean": 2.677326735487424,
+      "oneway_last": 0.5452002369794565,
+      "twoway_mean": 3.008913673344475,
+      "twoway_last": 0.0703008736046584
+    }
+  },
+  "ccwatm_catchment": {
+    "irrigation demand [km3/day]": {
+      "oneway_mean": 4.252541113174678,
+      "oneway_last": 5.429604316453508,
+      "twoway_mean": 1.5955955494107397,
+      "twoway_last": 1.4387758605563408
+    },
+    "irrigation consumption [km3/day]": {
+      "oneway_mean": 3.40203289089078,
+      "oneway_last": 4.343683452131353,
+      "twoway_mean": 1.2764764391514762,
+      "twoway_last": 1.1510206887749024
+    },
+    "irrigation withdrawal [km3/day]": {
+      "oneway_mean": 4.252541113174678,
+      "oneway_last": 5.429604316453508,
+      "twoway_mean": 1.5955955494107397,
+      "twoway_last": 1.4387758605563408
+    },
+    "groundwater storage [km3]": {
+      "oneway_mean": 1.5614857411876701,
+      "oneway_last": 2.437353298057796,
+      "twoway_mean": 1.7307665506054326,
+      "twoway_last": 2.7973350923801723
+    },
+    "root-zone soil moisture received [-]": {
+      "oneway_mean": 0.6520069403814459,
+      "oneway_last": 0.6375681343323274,
+      "twoway_mean": 0.6767545521185577,
+      "twoway_last": 0.6773061891369639
+    },
+    "outlet discharge [m3/s]": {
+      "oneway_mean": 3771.514404296875,
+      "oneway_last": 1356.8489990234375,
+      "twoway_mean": 4796.47216796875,
+      "twoway_last": 3680.74560546875
+    }
+  },
+  "irrigation_consumed_twoway_km3_january": 39.570769613695774
+}

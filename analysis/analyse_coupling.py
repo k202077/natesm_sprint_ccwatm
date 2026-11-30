@@ -165,7 +165,7 @@ def main():
         if var is None:
             # consumed on day d in C-CWatM, applied on day d+1 in ICON (two-way only)
             applied = np.zeros(len(days))
-            applied[1:] = (irr_icon[:-1, cells] * weights).sum(axis=1)
+            applied[1:] = (irr_icon[:len(days) - 1, cells] * weights).sum(axis=1)
             ax.bar(days, applied, color="tab:blue", width=0.8)
             ts_summary[name] = {"twoway_mean": float(applied.mean())}
         else:

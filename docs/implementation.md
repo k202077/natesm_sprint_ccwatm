@@ -1,0 +1,231 @@
+# YAC coupling of ICON-Land and C-CWatM — what was done
+
+NatESM sprint "Implementing a YAC coupling between ICON-Land and C-CWatM for representing water
+management" (`reference/SprintCheck_ICON_C-CWatM.pdf`). How to rerun everything:
+[`reproduce.md`](reproduce.md).
+
+## Summary
+
+* C-CWatM got a **coupling layer** (`cwatm/coupling/`) following YAC's *Coupling Interface
+  Design*: the coupling library (YAC or OASIS3-MCT) is chosen at run time, partners are separate
+  modules, and the model itself no longer contains coupler calls.
+* ICON is coupled **without any change to its source code**: a **Python ComIn plugin** (part of
+  the c-cwatm repository) registers its own YAC component inside ICON, sends JSBACH's runoff,
+  drainage and root-zone soil moisture plus the 2 m temperature, and applies C-CWatM's
+  irrigation as additional rain on land.
+* Tests: the refactored C-CWatM reproduces its standalone results bit for bit; coupled via YAC to
+  an offline forcing component it reproduces them again, and the irrigation it sends arrives
+  unchanged.
+* A **31-day coupled run** of ICON-AES/JSBACH (R2B4) with C-CWatM (5′, Indus) was performed in
+  three variants (uncoupled, one-way, two-way); the first analysis is in [Results](#results).
+
+Code locations:
+
+| what | where |
+|---|---|
+| coupling layer, plugin, offline test partner | c-cwatm, branch `yac-coupling` (12 commits on `main`) |
+| environment, build, experiments, tests, analysis, docs | this repository |
+| ICON | unmodified; separate build directory `build-ccwatm-gcc` |
+
+## 1. Coupled system
+
+```
+ICON (127 MPI ranks)                                   C-CWatM (1 MPI rank)
+  AES physics + JSBACH                                   daily time step, 5' grid
+  └─ ComIn python_adapter                                └─ cwatm/coupling (coupling layer)
+       └─ ccwatm_comin_plugin.py                              ├─ coupler_yac  (| coupler_oasis)
+            YAC component "icon_land"                         ├─ coupling     (basic module)
+            fields on ICON's grid "icon_atmos_grid"           └─ partner_land (land partner)
+                                                              YAC component "ccwatm",
+                                                              grid "ccwatm_grid" (catchment = core mask)
+                      ── YAC (one instance, ICON's), coupling.yaml ──
+   surface_runoff         hydro_runoff_box      ──►  ccwatm_recv_runoff       (×86.4 → m/day)
+   groundwater_recharge   hydro_drainage_box    ──►  ccwatm_recv_gwRecharge   (×86.4 → m/day)
+   rootzone_soil_moisture hydro_wtr_rootzone_rel_box ► ccwatm_recv_rootzoneSM (relative, 0-1)
+   air_temperature        tas                   ──►  ccwatm_recv_Temp → open-water evaporation (Hamon)
+   irrigation  → +prlr on land, next day    ◄──     ccwatm_send_IrrConsumpt  (m/day, cell mean)
+```
+
+**Exchange timing.** ICON puts its fields every time step (2 min); YAC averages them over the
+day. Both sides use *compute-then-exchange* (lag 1): at the end of day *d* ICON sends the means of
+day *d*, C-CWatM computes day *d* and sends the irrigation water it consumed on that day, which
+ICON receives at the same moment and applies during day *d+1*. This ordering cannot deadlock (each
+side puts before it gets) and matches C-CWatM's daily cycle.
+
+**Interpolation** (`experiments/coupling_*.yaml`): first-order conservative remapping with
+`fracarea` normalisation for the forcing (mean over the land part of the ICON cells, nearest
+neighbour as fallback) and with `destarea` normalisation for the irrigation (water amount
+conserved). ICON-side fields are masked to cells with land (`sftlf > 0`), C-CWatM's to its
+catchment.
+
+## 2. C-CWatM coupling layer (c-cwatm, branch `yac-coupling`)
+
+Modelled on YAC's `examples/coupling_layer` (Python radiation component) and the rules of
+`doc/src/coupling_interface_design.dox` (latest YAC).
+
+| module | role |
+|---|---|
+| `coupler_base.py` | abstract `Coupler`: the coupling-library operations C-CWatM needs (component, grid, fields, put/get, finalise/abort) |
+| `coupler.py` | run-time registry; imports only the selected library |
+| `coupler_yac.py` | YAC implementation; the only module importing `yac`. Written for the bindings of YAC 3.20 (bundled with ICON) |
+| `coupler_oasis.py` | OASIS3-MCT implementation, ported from the former `pyoasis_cpl.py` (**not run-tested**: no `pyoasis` on Levante) |
+| `grid.py` | `RegularGrid`: C-CWatM's lon-lat grid and the conversion between its compressed catchment vectors and the coupling order |
+| `partner_base.py`, `partner_land.py` | land-surface partner: defines the received fields (runoff, recharge, root-zone soil moisture, open-water evaporation *or* air temperature) and the optional irrigation field, checks the exchange date against the model clock, converts units |
+| `coupling.py` | basic module: `Coupling` context manager (init → setup → finalise, abort on any error) |
+| `management_modules/model_coupling.py` | the model's side: settings → layer configuration, receive/send calls |
+
+Model changes are small: `cwatm_initial.py` creates the coupling first and sets it up as soon
+as the mask is known (any later error aborts the whole coupled run instead of leaving ICON
+waiting); `cwatm_dynamic.py` receives the forcing where the OASIS call used to be and sends the
+irrigation after the water-demand module; a coupled run no longer needs forcing files.
+
+New settings (`[COUPLING]`): `coupl_flag = no_coupl | yac_coupl | oasis_coupl`,
+`coupling_config` (YAML file), `coupl_irri = no_irri | send_irri | send_irri_frac` (the
+convention of the C-CWatM developers' newer OASIS version). With `OWE_meth = T` the air
+temperature is received instead of open-water evaporation.
+
+Also added: `run_yac_forcing.py`, an offline forcing component (reads daily forcing files, sends
+them via YAC, optionally receives the irrigation) for testing without ICON.
+
+Fixed on the way: the grid sent to OASIS was shifted by half a cell (`grid_tools`
+treated the upper-left corner as a cell centre); the new `RegularGrid` uses corners correctly.
+
+## 3. ICON side: Python ComIn plugin
+
+`comin_plugin/ccwatm_comin_plugin.py` (c-cwatm repository), loaded by ComIn's `python_adapter`
+following ComIn's YAC example (`externals/comin/plugins/python_adapter/examples/yac_example.py`):
+
+* at load time: `YAC.from_id(<ICON's YAC instance>)`, `predef_comp("icon_land")`;
+* `EP_SECONDARY_CONSTRUCTOR`: access to the JSBACH/AES variables (names are options);
+* `EP_ATM_CPL_DEFCOMP_AFTER`: fields on ICON's grid `icon_atmos_grid` with a land mask;
+* `EP_ATM_TIMELOOP_END`: put all fields, then get the irrigation;
+* `EP_ATM_MICROPHYSICS_AFTER` / `EP_ATM_PHYSICS_AFTER`: add the irrigation rate (per m² of land)
+  to `prlr`, the liquid precipitation JSBACH takes its rain from, and remove it again after the
+  physics. JSBACH has no irrigation input; this is the least invasive way to feed water into its
+  soil water budget. It acts on the whole land part of a cell (not only the irrigated fraction).
+
+ICON settings needed (no code change): `coupling_mode_nml: coupled_to_output = .true.`, which makes
+ICON initialise YAC and call ComIn's coupling entry points without any coupled partner;
+`comin_plugin_nml` for the plugin.
+
+## 4. Build and environment issues solved
+
+* **Python inside ICON and YAC.** YAC is linked statically into ICON. The YAC Python bindings
+  built with ICON contain their own, hidden copy of YAC, so inside ICON they cannot see ICON's
+  YAC instance (`invalid yac_instance_id`). ComIn's documentation asks for a single YAC shared by
+  host and plugin. Solution without source changes: the `icon` binary exports all `yac_*`/`YAC_*`
+  symbols (linker dynamic list) and a second variant of the bindings is linked *without* YAC
+  (`setup/build_yac_python_host.sh`), so every YAC call of the plugin goes to ICON's YAC. C-CWatM
+  (own process) uses the regular bindings of the same YAC version.
+* **Build flags.** Passing `LDFLAGS` a second time to ICON's configure wrapper emptied the flags
+  for the bundled CMake projects; the build script therefore patches a copy of
+  `config/dkrz/levante.gcc` instead.
+* **Python environment** per YAC's Levante instructions (uv Python 3.11, mpi4py/netCDF4/GDAL built
+  against Levante's OpenMPI/netCDF/GDAL); the conda-based `python3` module has an MPICH-based
+  mpi4py. The spack GDAL has no PCRaster driver, so the Indus mask was converted to GeoTIFF once.
+* **Process failures** before YAC is initialised would leave the partner waiting forever; runs use
+  `srun --kill-on-bad-exit=1` (ICON's mkexp default) and the coupling layer aborts the whole MPI
+  job on any error after initialisation.
+
+## 5. Experiment design and choices
+
+* **Setup.** No ICON test case was provided, and ICON initial data at R2B4 exist only for
+  1 January (and one August date without matching SST). January in the **Indus** basin has strong
+  winter (Rabi) irrigation, so a signal is expected: ICON-AES/JSBACH R2B4 (`amip-aes-R2B4`,
+  ~160 km), 1–31 January 2020; C-CWatM 5′ on the Indus mask of the CWatM input data
+  (195×157 cells, 11,852 in the catchment). C-CWatM's water-use data end in 2010; it uses 2010
+  (warning in the log).
+* **Variants.** `ctrl` (ICON only), `oneway` (ICON → C-CWatM), `twoway` (with irrigation fed back),
+  all with identical ICON configuration and decomposition (127 ranks).
+* **Time step 2 min** instead of the standard 40 s: the 4 min of ICON's R2B4 checksuite (tested
+  there for 6 h) blew up on day 2, also without coupling; 2 min was stable in 2-day tests and is
+  2.3 times cheaper than 40 s (~2 h per 31-day run on one node).
+* **Open-water evaporation from temperature.** JSBACH's potential evaporation — the first choice
+  as open-water evaporation — averaged ~25 mm/day over the Indus in January (extremes beyond
+  100 mm/day; realistic: 1–2 mm/day), because it is evaporation without any surface resistance
+  over hot, dry land. C-CWatM therefore receives ICON's 2 m temperature and derives the
+  open-water evaporation with its existing Hamon formula (`OWE_meth = T`), as it does for
+  temperature read from files: ~1 mm/day (max. 3 mm/day) in the test run.
+* **Groundwater recharge** is JSBACH's drainage from the bottom of the soil column (JSBACH has no
+  groundwater store).
+
+## Results
+
+All three 31-day runs (1–31 January 2020) completed without problems (~1 h 40 min each on one
+node; the coupled runs are only ~3 % slower than ICON alone). Figures and numbers are produced by
+`analysis/analyse_coupling.py` (`docs/figures/`).
+
+**The plugin is non-intrusive.** ICON's output of `ctrl` (no plugin, no C-CWatM) and `oneway`
+(plugin sending to C-CWatM) is **bit-identical** for all 21 output variables.
+
+**Two-way coupling** (C-CWatM's irrigation fed back into JSBACH) against one-way, averaged over
+the 33 ICON cells lying mostly inside the Indus catchment (ICON: daily means 1–30 January;
+C-CWatM: catchment totals 1–31 January):
+
+| quantity | one-way | two-way | difference |
+|---|---|---|---|
+| root-zone soil water [mm] (Jan mean) | 160.6 | 168.9 | +8.24 |
+| evapotranspiration [mm/day] (Jan mean) | 1.241 | 1.998 | +0.757 |
+| latent heat flux, upward [W/m2] (Jan mean) | 38.22 | 59.95 | +21.7 |
+| sensible heat flux, upward [W/m2] (Jan mean) | -25.03 | -32.04 | -7 |
+| 2 m temperature [K] (Jan mean) | 283.7 | 281.6 | -2.09 |
+| surface temperature [K] (Jan mean) | 282.9 | 280.5 | -2.41 |
+| precipitation [mm/day] (Jan mean) | 2.677 | 3.009 | +0.332 |
+| irrigation demand [km3/day] (Jan mean) | 4.253 | 1.596 | -2.66 |
+| irrigation consumption [km3/day] (Jan mean) | 3.402 | 1.276 | -2.13 |
+| irrigation withdrawal [km3/day] (Jan mean) | 4.253 | 1.596 | -2.66 |
+| groundwater storage [km3] (Jan mean) | 1.561 | 1.731 | +0.169 |
+| root-zone soil moisture received [-] (Jan mean) | 0.652 | 0.6768 | +0.0247 |
+| outlet discharge [m3/s] (Jan mean) | 3772 | 4796 | +1.02e+03 |
+
+![ICON time series](figures/icon_indus_timeseries.png)
+
+![Difference maps](figures/icon_indus_difference_maps.png)
+
+![C-CWatM time series](figures/ccwatm_indus_timeseries.png)
+
+Interpretation:
+
+* **Land–atmosphere response.** On average ~1.3 mm/day of irrigation water reaches the ICON
+  catchment cells (up to ~5 mm/day in the irrigated plains of Punjab and Sindh; first days
+  ~2.8 mm/day). The root-zone soil water rises by ~8 mm on average (up to 40 mm locally) instead
+  of drying out as in the one-way run; evapotranspiration increases by 60 % (+0.76 mm/day,
+  locally +3 mm/day), the latent heat flux by ~22 W/m², the sensible heat flux decreases, and the
+  surface and 2 m temperatures fall by ~2 K on average and by up to 8 K in the most irrigated
+  cells. This is the expected irrigation cooling; its magnitude reflects the large water amounts
+  (see below) and the coarse grid.
+* **Feedback on C-CWatM.** With wetter soils from ICON, C-CWatM's irrigation demand falls from
+  4.3 to 1.6 km³/day (−62 %): the two-way coupling closes a strongly negative feedback loop. In
+  the one-way run the demand keeps growing because ICON's soils keep drying (no irrigation in
+  ICON). Less withdrawal and more runoff/drainage from the irrigated soils raise groundwater
+  storage (+11 %) and river discharge (outlet: +27 % on average, +170 % at the end of January).
+* **Precipitation** changes mostly outside the catchment (e.g. near 80° E, 25° N); with one
+  realisation of one month these are dominated by internal variability and should not be
+  interpreted.
+
+Caveats of this first analysis:
+
+* Single realisation, one month, R2B4 (~160 km): differences of single cells and days are not
+  significant; the catchment-mean signals above are large compared with the day-to-day variability.
+* The irrigation amounts are high: one-way C-CWatM consumes 3.4 km³/day (~105 km³ in January),
+  two-way 1.3 km³/day (40 km³), whereas the irrigation water use of the Indus basin is of the
+  order of 150–200 km³ per *year*. Reasons to check with the C-CWatM developers: the conversion of
+  JSBACH's relative root-zone soil moisture to C-CWatM's relative saturation, January crop
+  coefficients, and `limitAbstraction = False` (withdrawal equals demand; water availability does
+  not limit irrigation). The irrigation routine being developed in parallel will change this.
+* Irrigation is applied as rain on the entire land part of an ICON cell.
+* The first ICON day is spin-up for both models (C-CWatM starts without initial state).
+
+## Limitations and next steps
+
+* OASIS path of the new layer is untested (no `pyoasis` available).
+* Irrigation is applied as rain on the whole land part of an ICON cell; with JSBACH tiles an
+  application to the irrigated (crop) fraction only would be more realistic and needs JSBACH
+  support.
+* ICON R2B4 cells (~160 km) are coarse compared with the irrigated area; the target setup (R2B6,
+  global C-CWatM) needs more ranks for C-CWatM or a parallel C-CWatM.
+* C-CWatM's irrigation demand forced by ICON's soil moisture is high (see results); the
+  conversion of ICON's root-zone soil moisture to C-CWatM's relative saturation should be checked
+  with the C-CWatM developers.
+* The C-CWatM developers' newer version (with `coupl_irri`) and the irrigation routine developed
+  in parallel need to be merged with the `yac-coupling` branch.
