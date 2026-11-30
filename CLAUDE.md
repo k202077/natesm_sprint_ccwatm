@@ -27,26 +27,33 @@ Deliverables: (1) a successful short coupled run, (2) a first analysis of output
 - **Never push** any repository. Commit only when asked.
 - Levante/DKRZ: SLURM account **`k20200`** for every job. Keep compute small; **ask before submitting anything beyond a small test job**. The C-CWatM jobscripts in its repo use the original authors' account (`ch0636`) and conda env (`mpi_env`) — don't submit them as-is.
 
-## C-CWatM coupling architecture (current state)
+## Repository layout and workflow
 
-- Coupler selection is a string flag in the settings `.ini`, section `[COUPLING]`, key `coupl_flag` (`no_coupl` = read forcing from files on the C-CWatM grid; `oasis_coupl` = receive via OASIS). Example settings: `settings_CCWatM_5min_example.ini`.
-- The coupler is touched in exactly three places, all branching on `binding['coupl_flag']`:
-  - `cwatm/cwatm_initial.py` — imports/instantiates `pyoasis_cpl` and calls `.initial()` early (before `readmeteo`).
-  - `cwatm/cwatm_dynamic.py` — calls `.dynamic()` once per (daily) step.
-  - `cwatm/hydrological_modules/readmeteo.py` — skips file reading when coupled and checks that the four forcing fields were declared.
-- `cwatm/management_modules/pyoasis_cpl.py` — single class holding the whole OASIS interface: component `hydro_component`, serial partition, regular lat-lon grid `ccwatm_grid` from `maskmapAttr` (corners via `grid_tools.py`), 4 `IN` fields `ccwatm_recv_{runoff,gwRecharge,EWRef,rootzoneSM}`. Received 2-D fields are `flipud(field.T)`, masked with `maskinfo['mask']` and compressed to C-CWatM's 1-D land-point vectors, then multiplied by `self.var.conv_*` factors. Exchange time is seconds since `dateVar['dateStart']`.
-- Offline test partner: `run_oasis_forcing_REMO.py` (+ `run_oasis_dummy.py`) uses `cwatm/management_modules/coupling.py` (`MeteoForc2Var`, `init_oasis_forcing`) to read Remo output and send `FIELD_SEND_*` on `forcing_grid`. Run MPMD: `mpirun -np 1 python3 run_cwatm.py <ini> : -np 1 python3 run_oasis_forcing_REMO.py <ini>` (see `jobscript_ccwatm.sh`). `namcouple` in the c-cwatm root configures that OASIS run (daily exchange, CONSERV for runoff/recharge, DISTWGT for EWRef/SM).
-- Standalone run: `python3 run_cwatm.py <settings.ini>`. There is no test suite or linter configured.
+| path | content |
+|---|---|
+| `setup/` | `env.sh` (source first: modules, venv, paths, `HDF5_PLUGIN_PATH`), `make_venv.sh`, `build_icon.sbatch`, `build_yac_python_host.sh`, `prepare_indus_mask.sh` |
+| `tests/` | `nocoupl_regression.sbatch` (standalone C-CWatM must be bit-identical to `main`), `offline_yac.sbatch` (C-CWatM via YAC + `run_yac_forcing.py`), `compare_ccwatm_outputs.py` |
+| `experiments/` | mkexp config `ccwatm_indus.config` (variants ctrl/oneway/twoway), `coupling_{oneway,twoway}.yaml`, `settings_indus.ini`, `run_ccwatm.sh` (C-CWatM MPMD launcher) |
+| `analysis/analyse_coupling.py` | figures + summary into `docs/figures/` |
+| `docs/` | `implementation.md` (what was done, choices, results), `reproduce.md` (step-by-step) |
 
-## Target design for the YAC coupling
+Outside the repository: venv `/work/k20200/k202077/venvs/ccwatm-py311`, ICON build `icon/build-ccwatm-gcc`, runs `/work/k20200/k202077/natesm_sprint_ccwatm_runs/icon/experiments/<EXP_ID>/` (work dirs on `/scratch`), job logs of tests `/work/k20200/k202077/natesm_sprint_ccwatm_logs`, converted Indus mask `/work/k20200/k202077/natesm_sprint_ccwatm_data`. `docs/reproduce.md` has the full command sequence.
 
-The user wants C-CWatM's coupling refactored so it can support **more than one coupler (OASIS, YAC) and more than one coupling partner**, following YAC's *Coupling Interface Design* guide and its `coupling_layer` example. These exist only in **upstream YAC master**, not in ICON's bundled `externals/yac` (older). A current checkout with docs and examples is at **`/home/k/k202077/YAC`** (has its own `CLAUDE.md`).
+Commit work in logical steps (user requirement) in both this repo and c-cwatm (branch `yac-coupling`); never push.
 
-Read `doc/src/coupling_interface_design.dox`, `examples/coupling_layer/DESIGN.md`, and the Python component `examples/coupling_layer/radiation/` (`coupling/coupler_base.py`, `coupler_yac.py`, `coupler_none.py`, `coupler.py`, `partner_base.py`, `coupling.py`, `coupling_atm.py`). Core rules: split into a basic coupling module (init/setup/finalise, component+grid ids), one partner-specific module per partner (field defs + exchange + unit conversion), and a coupler module abstracting the library (selectable at runtime); no coupler symbols outside the layer; component definition and `enddef` each happen once, in the basic module.
+## C-CWatM coupling (c-cwatm, branch `yac-coupling`)
 
-## ICON side: ComIn plugin + YAC
+- Layer `cwatm/coupling/`, modelled on YAC's *Coupling Interface Design* / `examples/coupling_layer` (latest YAC with docs: `/home/k/k202077/YAC`): `coupler_base` (abstract), `coupler` (run-time registry), `coupler_yac` (only `yac` import; written for ICON's bundled YAC **3.20** Python API — no `Action.update_only`, `yac.abort`), `coupler_oasis` (untested, no pyoasis on Levante), `grid.RegularGrid` (compressed vector <-> coupling order: rows south->north, lon fastest), `partner_land` (field names `ccwatm_recv_*`, `ccwatm_send_IrrConsumpt`), `coupling.Coupling` (context manager; aborts the whole MPI job on errors).
+- Model side only in `management_modules/model_coupling.py`; settings `[COUPLING] coupl_flag = no_coupl|yac_coupl|oasis_coupl`, `coupling_config`, `coupl_irri = no_irri|send_irri|send_irri_frac`; `OWE_meth = T` -> air temperature received, evaporation via Hamon (`readmeteo.ewref_from_temperature`).
+- Exchange convention: compute-then-exchange, lag 1 on both sides; exchanges are labelled with the **end** of the model day.
+- `run_yac_forcing.py`: offline forcing component (direct yac use, test tool). `pyoasis_cpl.py` is gone.
 
-- ICON's atmosphere coupling init (`src/coupling/mo_atmo_coupling_frame.f90`, `construct_atmo_coupling`) calls ComIn entry points `EP_ATM_CPL_DEFCOMP_BEFORE/AFTER`, `EP_ATM_CPL_SYNCDEF_BEFORE/AFTER`, `EP_ATM_CPL_ENDDEF_BEFORE/AFTER`. **They only fire if `is_coupled_run()` is true**, i.e. some `coupled_to_*` flag is set in ICON's `coupling_mode_nml` (`src/namelists/mo_coupling_nml.f90`). Plan the namelist accordingly.
-- Reference plugin: `icon/externals/comin/plugins/yac_input/yac_input_plugin.c` — gets ICON's YAC instance via `comin_descrdata_get_global_yac_instance_id()`, registers its own component with `yac_cpredef_comp_instance` in `EP_ATM_CPL_DEFCOMP_BEFORE`, defines grid/points/fields in `EP_ATM_CPL_SYNCDEF_BEFORE`, exchanges in a time-loop EP. Python plugins go through `externals/comin/plugins/python_adapter`.
-- Land variables (JSBACH) must be reachable through ComIn (`comin_var_get`); check which JSBACH/QUINCY fields are exposed in ICON's variable lists before designing the field set.
-- Existing ICON build `icon/build-xpp-intel` was configured with `--disable-comin` and YAC `--enable-python-bindings=no`; a coupled run needs a separate build with ComIn enabled and YAC Python bindings (C-CWatM must use the **same YAC version** as the ICON binary). Builds go to a compute node via an sbatch script (see `icon/build-xpp-intel.sbatch` for the pattern).
+## ICON side (no ICON source changes)
+
+- Python ComIn plugin `c-cwatm/comin_plugin/ccwatm_comin_plugin.py` (pattern: `icon/externals/comin/plugins/python_adapter/examples/yac_example.py`): component `icon_land` on `icon_atmos_grid`; puts JSBACH `hydro_*_box` vars + `tas` at `EP_ATM_TIMELOOP_END`, gets irrigation there and adds it to `prlr` between `EP_ATM_MICROPHYSICS_AFTER` and `EP_ATM_PHYSICS_AFTER`.
+- Needs `coupling_mode_nml: coupled_to_output = .true.` (YAC init + `EP_ATM_CPL_*` without partner).
+- **YAC inside ICON from Python:** the bundled YAC bindings contain a hidden private YAC copy -> `invalid yac_instance_id`. Use `$ICON_BUILD/externals/yac/python_host` (bindings relinked without YAC; `icon` exports `yac_*`/`YAC_*` via `setup/yac_dynamic_list.txt`). C-CWatM's own process uses the regular `externals/yac/python`.
+- `BUNDLED_PYTHONPATH` in `$ICON_BUILD/run/SETUP.config` contains a literal `${abs_top_builddir}`; expand it.
+- mkexp: run from `$ICON_BUILD/run`, pass `EXP_ID=...` explicitly (not expanded from `$VARIANT` in file names); an `[output]` section is required or post-processing deletes the output with the run dir.
+- ICON R2B4 AES: `PT4M` blows up on day 2 (also uncoupled); `PT2M` used (~3.5 min/simulated day on 1 node).
+- JSBACH `hydro_evapopot_box` is unusable as open-water evaporation (~25 mm/day over the Indus in January).
