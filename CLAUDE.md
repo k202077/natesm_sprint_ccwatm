@@ -24,7 +24,7 @@ Deliverables: (1) a successful short coupled run, (2) a first analysis of output
 ## Hard constraints
 
 - **No source changes in ICON.** Anything ICON needs for the coupling is a **ComIn plugin living in the c-cwatm repo**. Configuring/building ICON with different options (e.g. `--enable-comin`, YAC Python bindings) in a new build directory is fine.
-- **Pushing:** only c-cwatm branch `yac-coupling` to the fork (remote `k202077`, `git@github.com:k202077/c-cwatm.git`). Never push to `origin` (UWaRes), ICON, or this repository. Commit only when asked.
+- **Pushing:** only (a) c-cwatm branch `yac-coupling` to the fork (remote `k202077`, `git@github.com:k202077/c-cwatm.git`) and (b) this repository's `master` to `origin` (`git@github.com:k202077/natesm_sprint_ccwatm.git`). Never push to c-cwatm's `origin` (UWaRes) or ICON. Commit only when asked.
 - Levante/DKRZ: SLURM account **`k20200`** for every job. Keep compute small; **ask before submitting anything beyond a small test job**. The C-CWatM jobscripts in its repo use the original authors' account (`ch0636`) and conda env (`mpi_env`) — don't submit them as-is.
 
 ## Repository layout and workflow
@@ -39,7 +39,7 @@ Deliverables: (1) a successful short coupled run, (2) a first analysis of output
 
 Outside the repository: venv `/work/k20200/k202077/venvs/ccwatm-py311`, ICON build `icon/build-ccwatm-gcc`, runs `/work/k20200/k202077/natesm_sprint_ccwatm_runs/icon/experiments/<EXP_ID>/` (work dirs on `/scratch`), job logs of tests `/work/k20200/k202077/natesm_sprint_ccwatm_logs`, converted Indus mask `/work/k20200/k202077/natesm_sprint_ccwatm_data`. `docs/reproduce.md` has the full command sequence.
 
-Commit work in logical steps (user requirement) in both this repo and c-cwatm (branch `yac-coupling`); push only `yac-coupling` to the fork remote `k202077`.
+Commit work in logical steps (user requirement) in both this repo and c-cwatm (branch `yac-coupling`); push only `yac-coupling` to the c-cwatm fork remote `k202077` and this repo's `master` to its `origin`.
 
 ## C-CWatM coupling (c-cwatm, branch `yac-coupling`)
 
