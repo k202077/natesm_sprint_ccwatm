@@ -219,13 +219,20 @@ ICON initialise YAC and call ComIn's coupling entry points without any coupled p
 
 ## 4. Build and environment issues solved
 
-* **Python inside ICON and YAC.** YAC is linked statically into ICON. The YAC Python bindings
-  built with ICON contain their own, hidden copy of YAC, so inside ICON they cannot see ICON's
-  YAC instance (`invalid yac_instance_id`). ComIn's documentation asks for a single YAC shared by
-  host and plugin. Solution without source changes: the `icon` binary exports all `yac_*`/`YAC_*`
-  symbols (linker dynamic list) and a second variant of the bindings is linked *without* YAC
-  (`setup/build_yac_python_host.sh`), so every YAC call of the plugin goes to ICON's YAC. C-CWatM
-  (own process) uses the regular bindings of the same YAC version.
+* **Python inside ICON and YAC.** YAC is linked statically into ICON. ComIn's design document
+  (section YAC) describes how a plugin shares the host's YAC: the host exports `yac_*`, and the
+  plugin's YAC symbols, left global, resolve to the host's copy. With the YAC Python bindings
+  built by ICON this failed (`invalid yac_instance_id`) although `icon` exported its symbols:
+  the uv Python of the venv (as recommended by YAC's Levante instructions) links every extension
+  module with `-Wl,--exclude-libs,ALL`, which turned all YAC symbols in the bindings into local
+  ones, so the bindings kept their own YAC. Solution without source changes: the `icon` binary
+  exports all `yac_*`/`YAC_*` symbols (linker dynamic list; the system linker is too old for
+  `--export-dynamic-symbol`) and a second variant of the bindings is linked *without* YAC
+  (`setup/build_yac_python_host.sh`), so every YAC call of the plugin goes to ICON's YAC.
+  Linking the regular bindings without `--exclude-libs` should work as well (their YAC symbols
+  are then global) but was not tested in a run. C-CWatM (own process) uses the regular bindings
+  of the same YAC version. The ComIn documentation was extended with this pitfall (ComIn branch
+  `doc-yac-host-requirements`).
 * **Build flags.** Passing `LDFLAGS` a second time to ICON's configure wrapper emptied the flags
   for the bundled CMake projects; the build script therefore patches a copy of
   `config/dkrz/levante.gcc` instead.

@@ -71,7 +71,9 @@ that differs in three points:
 * afterwards `setup/build_yac_python_host.sh` links a second variant of the YAC bindings
   (`$ICON_BUILD/externals/yac/python_host`) **without** YAC; inside ICON it resolves all YAC
   symbols from the `icon` binary and therefore shares ICON's YAC instance. (The regular bindings
-  contain a private copy of YAC and fail inside ICON with `invalid yac_instance_id`.)
+  are linked with the `-Wl,--exclude-libs,ALL` that the venv's uv Python adds to every extension
+  module; this makes their YAC symbols local, so they keep their own YAC and fail inside ICON
+  with `invalid yac_instance_id`.)
 
 ## 4. Input data
 
