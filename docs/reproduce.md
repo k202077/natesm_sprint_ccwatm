@@ -23,9 +23,10 @@ Compute used: ICON build ≈ 15 min on 1 node; each 31-day run ≈ 2 h on 1 node
 |---|---|
 | ICON (`/work/k20200/k202077/icon`) | `main` as checked out for the sprint (commit `5aec9e308b`), **unmodified** |
 | C-CWatM (`/work/k20200/k202077/c-cwatm`) | branch `yac-coupling` of the fork [k202077/c-cwatm](https://github.com/k202077/c-cwatm/tree/yac-coupling) (upstream: [UWaRes/c-cwatm](https://github.com/UWaRes/c-cwatm)) |
-| this repository | `master` |
+| this repository (`/work/k20200/k202077/natesm_sprint_ccwatm`) | `master` of [k202077/natesm_sprint_ccwatm](https://github.com/k202077/natesm_sprint_ccwatm) |
 
 ```bash
+git clone git@github.com:k202077/natesm_sprint_ccwatm.git /work/k20200/k202077/natesm_sprint_ccwatm
 git clone -b yac-coupling git@github.com:k202077/c-cwatm.git /work/k20200/k202077/c-cwatm
 ```
 

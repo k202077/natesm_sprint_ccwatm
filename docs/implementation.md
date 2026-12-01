@@ -24,7 +24,7 @@ Code locations:
 | what | where |
 |---|---|
 | coupling layer, plugin, offline test partner | c-cwatm, branch `yac-coupling` of the fork [k202077/c-cwatm](https://github.com/k202077/c-cwatm/tree/yac-coupling) (15 commits on `UWaRes/c-cwatm` `main`) |
-| environment, build, experiments, tests, analysis, docs | this repository |
+| environment, build, experiments, tests, analysis, docs | this repository, [k202077/natesm_sprint_ccwatm](https://github.com/k202077/natesm_sprint_ccwatm) |
 | ICON | unmodified; separate build directory `build-ccwatm-gcc` |
 
 ## 1. Coupled system
