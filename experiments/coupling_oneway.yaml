@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 Deutsches Klimarechenzentrum GmbH (DKRZ)
+#
+# SPDX-License-Identifier: BSD-3-Clause
+
 # YAC configuration: ICON-Land (ComIn plugin component "icon_land" on ICON's grid) <-> C-CWatM.
 # ONE-WAY: ICON -> C-CWatM only.
 # Daily exchange: at the end of day d ICON sends the mean forcing of day d; C-CWatM receives it,

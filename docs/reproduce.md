@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 Deutsches Klimarechenzentrum GmbH (DKRZ)
+
+SPDX-License-Identifier: CC-BY-4.0
+-->
+
 # Reproducing the coupled ICON – C-CWatM runs
 
 This guide reproduces the three experiments of the sprint on Levante (DKRZ):

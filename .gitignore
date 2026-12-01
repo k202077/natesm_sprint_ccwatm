@@ -1,0 +1,7 @@
+# SPDX-FileCopyrightText: 2026 Deutsches Klimarechenzentrum GmbH (DKRZ)
+#
+# SPDX-License-Identifier: BSD-3-Clause
+
+__pycache__/
+# third-party reference material: keep outside the repository
+/reference/

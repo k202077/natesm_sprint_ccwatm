@@ -1,0 +1,18 @@
+# SPDX-FileCopyrightText: 2026 Deutsches Klimarechenzentrum GmbH (DKRZ)
+#
+# SPDX-License-Identifier: BSD-3-Clause
+
+# Licence information for files that cannot carry an SPDX header.
+version = 1
+
+# Figures and summaries written by analysis/analyse_coupling.py (regenerated, so no headers).
+[[annotations]]
+path = "docs/figures/**"
+SPDX-FileCopyrightText = "2026 Deutsches Klimarechenzentrum GmbH (DKRZ)"
+SPDX-License-Identifier = "CC-BY-4.0"
+
+# Linker dynamic list for the ICON build.
+[[annotations]]
+path = "setup/yac_dynamic_list.txt"
+SPDX-FileCopyrightText = "2026 Deutsches Klimarechenzentrum GmbH (DKRZ)"
+SPDX-License-Identifier = "BSD-3-Clause"

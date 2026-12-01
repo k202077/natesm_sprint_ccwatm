@@ -1,4 +1,9 @@
 #!/usr/bin/env python3
+
+# SPDX-FileCopyrightText: 2026 Deutsches Klimarechenzentrum GmbH (DKRZ)
+#
+# SPDX-License-Identifier: BSD-3-Clause
+
 """First analysis of the coupled ICON-AES/JSBACH - C-CWatM runs (Indus, January 2020).
 
 Compares the experiments

@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 Deutsches Klimarechenzentrum GmbH (DKRZ)
+#
+# SPDX-License-Identifier: BSD-3-Clause
+
 # YAC configuration of test 2: C-CWatM coupled via YAC to the offline forcing component
 # run_yac_forcing.py (c-cwatm repository), which sends the forcing files C-CWatM reads itself
 # with coupl_flag = no_coupl. Both grids are the same regular 5' grid, so the conservative

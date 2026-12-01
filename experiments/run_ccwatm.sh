@@ -1,4 +1,9 @@
 #!/bin/bash
+
+# SPDX-FileCopyrightText: 2026 Deutsches Klimarechenzentrum GmbH (DKRZ)
+#
+# SPDX-License-Identifier: BSD-3-Clause
+
 # Start C-CWatM as an MPMD process of a coupled ICON run (called from the ICON run script, in
 # ICON's run directory).
 # Usage: run_ccwatm.sh SETTINGS_TEMPLATE IRRIGATION_MODE START END [OUTPUT_DIR]

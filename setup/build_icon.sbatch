@@ -1,4 +1,9 @@
 #!/bin/bash
+
+# SPDX-FileCopyrightText: 2026 Deutsches Klimarechenzentrum GmbH (DKRZ)
+#
+# SPDX-License-Identifier: BSD-3-Clause
+
 #SBATCH --job-name=icon-ccwatm-build
 #SBATCH --account=k20200
 #SBATCH --partition=compute

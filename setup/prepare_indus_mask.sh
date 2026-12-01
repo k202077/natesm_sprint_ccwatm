@@ -1,4 +1,9 @@
 #!/bin/bash
+
+# SPDX-FileCopyrightText: 2026 Deutsches Klimarechenzentrum GmbH (DKRZ)
+#
+# SPDX-License-Identifier: BSD-3-Clause
+
 # Convert the Indus basin mask of the CWatM 5' input data (PCRaster .map) to GeoTIFF.
 # The GDAL of the sprint venv (spack gdal 3.4) has no PCRaster driver; the conda-based
 # python3 module of Levante has one and is used for this one-off conversion only.

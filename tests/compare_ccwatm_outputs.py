@@ -1,4 +1,9 @@
 #!/usr/bin/env python3
+
+# SPDX-FileCopyrightText: 2026 Deutsches Klimarechenzentrum GmbH (DKRZ)
+#
+# SPDX-License-Identifier: BSD-3-Clause
+
 """Compare the netCDF outputs of two C-CWatM runs variable by variable.
 
 Usage: compare_ccwatm_outputs.py DIR_A DIR_B [--rtol R] [--atol A]

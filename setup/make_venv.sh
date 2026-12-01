@@ -1,4 +1,9 @@
 #!/bin/bash
+
+# SPDX-FileCopyrightText: 2026 Deutsches Klimarechenzentrum GmbH (DKRZ)
+#
+# SPDX-License-Identifier: BSD-3-Clause
+
 # Create the Python 3.11 venv used by ICON's bundled Python modules (YAC bindings, ComIn
 # python_adapter), the ComIn plugin and C-CWatM. Follows YAC's Levante instructions
 # (doc/src/pythonbindings.dox, "python_setup_venv").
@@ -23,6 +28,7 @@ MPICC=mpicc pip install --no-cache-dir --no-binary=mpi4py mpi4py
 HDF5_DIR="${HDF5_ROOT}" NETCDF4_DIR="${NETCDF_ROOT}" \
   pip install --no-cache-dir --no-binary=netCDF4 netCDF4
 pip install --no-cache-dir scipy pandas xarray matplotlib
+pip install --no-cache-dir reuse   # licence linting of this repository (reuse lint)
 pip install --no-cache-dir --no-build-isolation "gdal[numpy]==$(gdal-config --version)"
 # ICON's experiment generator (built from a copy: a build in place would leave files in ICON's tree)
 mkexp_src=$(mktemp -d)

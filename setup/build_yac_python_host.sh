@@ -1,4 +1,9 @@
 #!/bin/bash
+
+# SPDX-FileCopyrightText: 2026 Deutsches Klimarechenzentrum GmbH (DKRZ)
+#
+# SPDX-License-Identifier: BSD-3-Clause
+
 # Build the "host" variant of YAC's Python bindings for use INSIDE the ICON process (the ComIn
 # plugin). The regular bindings (externals/yac/python) contain a private, hidden copy of YAC,
 # so they cannot see ICON's YAC instance (error "invalid yac_instance_id"). This variant links

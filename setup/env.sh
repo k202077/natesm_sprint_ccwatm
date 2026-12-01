@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 Deutsches Klimarechenzentrum GmbH (DKRZ)
+#
+# SPDX-License-Identifier: BSD-3-Clause
+
 # Common environment for building ICON, the Python venv, and running ICON + C-CWatM on Levante.
 # Usage: source setup/env.sh
 # Toolchain as in YAC's Levante build instructions (doc/src/configuration.dox) and

@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 Deutsches Klimarechenzentrum GmbH (DKRZ)
+
+SPDX-License-Identifier: CC-BY-4.0
+-->
+
 # YAC coupling of ICON-Land and C-CWatM — what was done
 
 NatESM sprint "Implementing a YAC coupling between ICON-Land and C-CWatM for representing water
@@ -317,3 +323,16 @@ Caveats of this first analysis:
   with the C-CWatM developers.
 * The C-CWatM developers' newer version (with `coupl_irri`) and the irrigation routine developed
   in parallel need to be merged with the `yac-coupling` branch.
+
+## Licence
+
+This repository follows the [REUSE](https://reuse.software) specification; every file states its
+licence in an SPDX header or in `REUSE.toml`, and the licence texts are in `LICENSES/`:
+
+* scripts, configurations, analysis code: BSD-3-Clause (as ICON and YAC);
+* `experiments/settings_indus.ini`: GPL-3.0-or-later, because it is derived from C-CWatM's
+  example settings file;
+* documentation and figures: CC-BY-4.0.
+
+The C-CWatM code including the coupling layer and the ComIn plugin is GPL-3.0-or-later (licence of
+C-CWatM). Check with `reuse lint` (installed in the venv by `setup/make_venv.sh`).

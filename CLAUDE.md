@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 Deutsches Klimarechenzentrum GmbH (DKRZ)
+
+SPDX-License-Identifier: CC-BY-4.0
+-->
+
 # CLAUDE.md
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
@@ -38,6 +44,8 @@ Deliverables: (1) a successful short coupled run, (2) a first analysis of output
 | `docs/` | `implementation.md` (what was done, choices, results), `reproduce.md` (step-by-step) |
 
 Outside the repository: venv `/work/k20200/k202077/venvs/ccwatm-py311`, ICON build `icon/build-ccwatm-gcc`, runs `/work/k20200/k202077/natesm_sprint_ccwatm_runs/icon/experiments/<EXP_ID>/` (work dirs on `/scratch`), job logs of tests `/work/k20200/k202077/natesm_sprint_ccwatm_logs`, converted Indus mask `/work/k20200/k202077/natesm_sprint_ccwatm_data`. `docs/reproduce.md` has the full command sequence.
+
+Licensing follows REUSE (BSD-3-Clause code, CC-BY-4.0 docs/figures, GPL-3.0-or-later for `experiments/settings_indus.ini`; copyright `Deutsches Klimarechenzentrum GmbH (DKRZ)`): every new file gets an SPDX header (`reuse annotate`) or a `REUSE.toml` entry, and `reuse lint` must pass before committing. No third-party material without a licence that allows publication — the repo is public.
 
 Commit work in logical steps (user requirement) in both this repo and c-cwatm (branch `yac-coupling`); push only `yac-coupling` to the c-cwatm fork remote `k202077` and this repo's `master` to its `origin`.
 
