@@ -22,8 +22,12 @@ Compute used: ICON build ≈ 15 min on 1 node; each 31-day run ≈ 2 h on 1 node
 | repository | version |
 |---|---|
 | ICON (`/work/k20200/k202077/icon`) | `main` as checked out for the sprint (commit `5aec9e308b`), **unmodified** |
-| C-CWatM (`/work/k20200/k202077/c-cwatm`) | branch `yac-coupling` (local, not pushed) |
+| C-CWatM (`/work/k20200/k202077/c-cwatm`) | branch `yac-coupling` of the fork [k202077/c-cwatm](https://github.com/k202077/c-cwatm/tree/yac-coupling) (upstream: [UWaRes/c-cwatm](https://github.com/UWaRes/c-cwatm)) |
 | this repository | `master` |
+
+```bash
+git clone -b yac-coupling git@github.com:k202077/c-cwatm.git /work/k20200/k202077/c-cwatm
+```
 
 ICON's bundled YAC is v3.20; C-CWatM must use the same YAC (its Python bindings are taken from
 the ICON build).

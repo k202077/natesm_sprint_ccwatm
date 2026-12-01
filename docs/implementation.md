@@ -23,7 +23,7 @@ Code locations:
 
 | what | where |
 |---|---|
-| coupling layer, plugin, offline test partner | c-cwatm, branch `yac-coupling` (12 commits on `main`) |
+| coupling layer, plugin, offline test partner | c-cwatm, branch `yac-coupling` of the fork [k202077/c-cwatm](https://github.com/k202077/c-cwatm/tree/yac-coupling) (15 commits on `UWaRes/c-cwatm` `main`) |
 | environment, build, experiments, tests, analysis, docs | this repository |
 | ICON | unmodified; separate build directory `build-ccwatm-gcc` |
 
