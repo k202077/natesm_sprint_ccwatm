@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this project is
 
-NatESM sprint: couple **ICON-AES with JSBACH/QUINCY land** to the Python socio-hydrological model **C-CWatM** via **YAC**. The sprint description is `reference/SprintCheck_ICON_C-CWatM.pdf`.
+NatESM sprint: couple **ICON-AES with JSBACH/QUINCY land** to the Python socio-hydrological model **C-CWatM** via **YAC**. The sprint description is `/work/k20200/k202077/natesm_sprint_ccwatm_data/reference/SprintCheck_ICON_C-CWatM.pdf`.
 
 - ICON → C-CWatM (daily): runoff, groundwater recharge/drainage, root-zone soil moisture, evaporation over water.
 - C-CWatM → ICON: irrigation water amount (the irrigation routine itself is developed by the C-CWatM authors in parallel; the send side is still a TODO in C-CWatM).
@@ -19,7 +19,7 @@ Deliverables: (1) a successful short coupled run, (2) a first analysis of output
 | `/work/k20200/k202077/natesm_sprint_ccwatm` (this repo, GitHub `k202077/natesm_sprint_ccwatm` = remote `origin`) | Everything **not** implementation: docs, run/job scripts, YAC configs, analysis scripts, notes, reference material |
 | `/work/k20200/k202077/c-cwatm` | C-CWatM (upstream GitHub `UWaRes/c-cwatm` = remote `origin`; branch `yac-coupling` lives on the fork `k202077/c-cwatm` = remote `k202077`). All implementation goes here: YAC coupling layer **and the ComIn plugin for ICON** |
 | `/work/k20200/k202077/icon` | ICON (gitlab.dkrz.de `icon/icon`). Has its own (untracked) `CLAUDE.md` covering build, tests, `mkexp`/`make_runscripts`, architecture — read it rather than duplicating it here |
-| `reference/oasis_remo/` | Remo side of the existing OASIS3-MCT coupling (`Coupler_init.f90`, `Coupler_dynamic.f90`, `mo_couple.f90`, `namcouple`) — template for fields, frequencies, regridding |
+| `/work/k20200/k202077/natesm_sprint_ccwatm_data/reference/oasis_remo/` (outside the repo: third-party, not licensed for publication — never add it to the repo) | Remo side of the existing OASIS3-MCT coupling (`Coupler_init.f90`, `Coupler_dynamic.f90`, `mo_couple.f90`, `namcouple`) — template for fields, frequencies, regridding |
 
 ## Hard constraints
 

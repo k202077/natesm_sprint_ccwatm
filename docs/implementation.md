@@ -1,8 +1,13 @@
 # YAC coupling of ICON-Land and C-CWatM — what was done
 
 NatESM sprint "Implementing a YAC coupling between ICON-Land and C-CWatM for representing water
-management" (`reference/SprintCheck_ICON_C-CWatM.pdf`). How to rerun everything:
-[`reproduce.md`](reproduce.md).
+management". How to rerun everything: [`reproduce.md`](reproduce.md).
+
+The sprint description and the Remo side of the former OASIS3-MCT coupling (Remo sources and
+`namcouple`, provided by the C-CWatM developers) are not part of this repository, because they
+are third-party material without a licence for redistribution. On Levante they are in
+`/work/k20200/k202077/natesm_sprint_ccwatm_data/reference/`; below they are cited as
+`reference/…` relative to that directory.
 
 ## Summary
 
@@ -126,7 +131,7 @@ via OASIS3-MCT, the offline forcing components) and does not name it. This is de
 follows YAC's coupling interface design: a component declares what it needs and provides, the
 coupling configuration (YAC YAML file, OASIS `namcouple`) connects it to whoever provides it.
 The field names (`ccwatm_recv_*`, `ccwatm_send_IrrConsumpt`) and the grid name (`ccwatm_grid`)
-are those of Remo's existing `namcouple` (`reference/oasis_remo/`).
+are those of Remo's existing `namcouple` (`reference/oasis_remo/namcouple`).
 
 Neither a separate module per model nor a `partner = icon | remo` switch was introduced: the
 exchanged fields are the same, and every difference between the two models is either a
