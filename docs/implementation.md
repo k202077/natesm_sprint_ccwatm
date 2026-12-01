@@ -40,22 +40,43 @@ Code locations:
 
 ## 1. Coupled system
 
+```mermaid
+flowchart TB
+  subgraph ICON["ICON (127 MPI ranks)"]
+    phys["AES physics + JSBACH"]
+    adapter["ComIn python_adapter"]
+    plugin["ccwatm_comin_plugin.py<br/>YAC component icon_land<br/>grid icon_atmos_grid"]
+    phys --- adapter --- plugin
+  end
+
+  yac(["YAC<br/>one instance (ICON's)<br/>coupling.yaml"])
+
+  subgraph CCWATM["C-CWatM (1 MPI rank, daily step, 5′ grid)"]
+    subgraph LAYER["cwatm/coupling (coupling layer)"]
+      coupler["coupler_yac<br/>(or coupler_oasis)"]
+      coupling["coupling<br/>(basic module)"]
+      partner["partner_land<br/>(land partner)"]
+      coupler --- coupling --- partner
+    end
+    model["C-CWatM model<br/>YAC component ccwatm<br/>grid ccwatm_grid (catchment)"]
+    partner --- model
+  end
+
+  plugin -- "forcing, daily means" --> yac
+  yac -- "forcing" --> coupler
+  coupler -- "irrigation of day d" --> yac
+  yac -- "irrigation, added to prlr on day d+1" --> plugin
 ```
-ICON (127 MPI ranks)                                   C-CWatM (1 MPI rank)
-  AES physics + JSBACH                                   daily time step, 5' grid
-  └─ ComIn python_adapter                                └─ cwatm/coupling (coupling layer)
-       └─ ccwatm_comin_plugin.py                              ├─ coupler_yac  (| coupler_oasis)
-            YAC component "icon_land"                         ├─ coupling     (basic module)
-            fields on ICON's grid "icon_atmos_grid"           └─ partner_land (land partner)
-                                                              YAC component "ccwatm",
-                                                              grid "ccwatm_grid" (catchment = core mask)
-                      ── YAC (one instance, ICON's), coupling.yaml ──
-   surface_runoff         hydro_runoff_box      ──►  ccwatm_recv_runoff       (×86.4 → m/day)
-   groundwater_recharge   hydro_drainage_box    ──►  ccwatm_recv_gwRecharge   (×86.4 → m/day)
-   rootzone_soil_moisture hydro_wtr_rootzone_rel_box ► ccwatm_recv_rootzoneSM (relative, 0-1)
-   air_temperature        tas                   ──►  ccwatm_recv_Temp → open-water evaporation (Hamon)
-   irrigation  → +prlr on land, next day    ◄──     ccwatm_send_IrrConsumpt  (m/day, cell mean)
-```
+
+Exchanged fields (YAC field names as in `experiments/coupling_*.yaml`):
+
+| direction | ICON variable | ICON-side field | C-CWatM-side field | conversion / use |
+|---|---|---|---|---|
+| ICON → C-CWatM | `hydro_runoff_box` | `surface_runoff` | `ccwatm_recv_runoff` | ×86.4 → m/day |
+| ICON → C-CWatM | `hydro_drainage_box` | `groundwater_recharge` | `ccwatm_recv_gwRecharge` | ×86.4 → m/day |
+| ICON → C-CWatM | `hydro_wtr_rootzone_rel_box` | `rootzone_soil_moisture` | `ccwatm_recv_rootzoneSM` | relative, 0–1 |
+| ICON → C-CWatM | `tas` | `air_temperature` | `ccwatm_recv_Temp` | open-water evaporation (Hamon) |
+| C-CWatM → ICON | `prlr` (on land) | `irrigation` | `ccwatm_send_IrrConsumpt` | m/day, cell mean; added on the next day |
 
 **Exchange timing.** ICON puts its fields every time step (2 min); YAC averages them over the
 day. ICON computes day *d*, puts the means of day *d* at its end and then gets the irrigation.
