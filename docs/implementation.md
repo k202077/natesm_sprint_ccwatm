@@ -341,9 +341,40 @@ Caveats of this first analysis:
 * Remo coupling through the new layer: the one-day offset (C-CWatM's day d receives Remo's day
   d−1, see section 2) and the unit of the irrigation Remo expects need to be confirmed with the
   Remo/C-CWatM developers; an example settings block for Remo should be added once tested.
-* Irrigation is applied as rain on the whole land part of an ICON cell; with JSBACH tiles an
-  application to the irrigated (crop) fraction only would be more realistic and needs JSBACH
-  support.
+* **Where the irrigation enters ICON.** Exporting the land variables and receiving the irrigation at
+  `EP_ATM_TIMELOOP_END` is appropriate: it comes after `jsbach_finish_timestep`, so the JSBACH
+  values of the step are final. Applying the irrigation is a workaround, because AES has no entry
+  point next to the land surface. The plugin adds it to `prlr` at `EP_ATM_MICROPHYSICS_AFTER` and
+  removes it at `EP_ATM_PHYSICS_AFTER`, which causes three problems:
+  1. The bracket covers much more than the land surface: radiation, TMX/VDF with JSBACH, carbon,
+     ART and diagnostics (`src/atm_phy_aes/mo_aes_phy_main.f90`). Today only TMX/VDF reads `rsfl`
+     in that interval, so the results are correct, but any future reader would silently see the
+     irrigation.
+  2. TMX passes `rsfl` to all surfaces (`tmx/mo_tmx_surface.f90`, `tmx/mo_vdf_sfc.f90`), so in
+     coastal cells the irrigation also falls on the ocean and sea-ice parts; dividing by the land
+     fraction in the plugin only approximates this.
+  3. Inside JSBACH it is rain, not irrigation: it reaches all tiles equally (glacier, bare soil,
+     every PFT) and passes through canopy interception and the Horton/Dunne runoff split
+     (`update_surface_hydrology` in `externals/jsbach/src/hydrology/mo_hydro_interface.f90`).
+     Real irrigation goes to the crop tiles and mostly infiltrates.
+
+  Better locations, all of which need ICON or JSBACH source changes (out of scope for the sprint):
+  * **Short term (small ICON change):** call ComIn's existing `EP_ATM_SURFACE_BEFORE`/`_AFTER`
+    (and `EP_ATM_TURBULENCE_*`) in AES too, around the TMX/VDF block in `mo_aes_phy_main.f90`, as
+    NWP already does (`src/atm_phy_nwp/mo_nh_interface_nwp.f90`). The plugin would then bracket
+    only the surface scheme by changing two entry-point names; this solves problems 1 and 2.
+  * **Physically correct (JSBACH change):** an explicit irrigation input in JSBACH (e.g.
+    `hydro_irrigation`, kg m⁻² s⁻¹) that the hydrology adds as infiltration to the irrigated or
+    crop tiles before `update_soil_hydrology`, bypassing interception. ComIn already exposes
+    JSBACH variables, so the plugin would only write that variable (e.g. at `EP_ATM_PHYSICS_BEFORE`)
+    and the add-and-remove trick on `prlr` would disappear. This solves all three problems and fits
+    the irrigation routine the C-CWatM team develops; it should be agreed with the JSBACH/QUINCY
+    developers.
+  * **Generic alternative (ComIn and JSBACH change):** land entry points inside JSBACH, e.g.
+    `EP_LND_HYDROLOGY_ENTER`/`_LEAVE` around the soil-hydrology task. JSBACH runs per block inside
+    OpenMP loops, so these would be block-level entry points like ComIn's
+    `EP_ATM_CONVECTION_ENTER`. More flexible for other land plugins, but more work than the
+    irrigation input for this purpose alone.
 * ICON R2B4 cells (~160 km) are coarse compared with the irrigated area; the target setup (R2B6,
   global C-CWatM) needs more ranks for C-CWatM or a parallel C-CWatM.
 * C-CWatM's irrigation demand forced by ICON's soil moisture is high (see results); the
